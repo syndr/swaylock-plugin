@@ -14,5 +14,7 @@ bool write_comm_request(struct swaylock_password *pw);
 bool read_comm_reply(bool *auth_success);
 // FD to poll for password authentication replies.
 int get_comm_reply_fd(void);
+// Close the main process' ends of the pipes, for use in other subprocesses.
+void close_comm_fds(void);
 
 #endif

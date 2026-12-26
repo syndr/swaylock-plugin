@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <wayland-client.h>
 #include <wayland-server-core.h>
+#include "fingerprint.h"
 #include "background-image.h"
 #include "cairo.h"
 #include "pool-buffer.h"
@@ -67,6 +68,7 @@ struct swaylock_args {
 	bool override_indicator_x_position;
 	bool override_indicator_y_position;
 	bool ignore_empty;
+	bool fingerprint;
 	bool show_indicator;
 	bool show_caps_lock_text;
 	bool show_caps_lock_indicator;
@@ -546,6 +548,7 @@ struct swaylock_state {
 	struct swaylock_bg_server server;
 	bool start_clientless_mode;
 	struct loop_timer *grace_timer; // timer for grace period to end
+	struct swaylock_fingerprint fingerprint;
 	int sleep_comm_r, sleep_comm_w;
 
 	// for nested server, output was destroyed

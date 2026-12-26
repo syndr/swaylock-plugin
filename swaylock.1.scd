@@ -81,6 +81,19 @@ Locks your Wayland session.
 
 	Note: this is the default behavior of i3lock.
 
+*--fingerprint*
+	Also allow unlocking with a fingerprint. Pressing a key or using the mouse
+	activates the sensor, and the indicator shows "Touch" while it is waiting.
+	Passwords can be entered as usual at the same time. If the sensor times out,
+	press any key to activate it again.
+
+	Fingerprints are checked using the separate PAM service
+	_/etc/pam.d/swaylock-plugin-fingerprint_, which by default is set up for
+	FIDO2 security keys with a fingerprint sensor (pam_u2f). By default,
+	_/etc/pam.d/swaylock-plugin_ includes the _login_ service; if that also asks
+	for a fingerprint, change it to only check passwords, or each password will
+	have to wait for the sensor.
+
 *--grace* <time>
 	Set the duration after program start in which one can unlock the screen
 	with just a keypress or by moving the mouse far enough (configurable with

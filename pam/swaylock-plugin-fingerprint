@@ -1,0 +1,14 @@
+#
+# PAM configuration for `swaylock-plugin --fingerprint`. This is only used for
+# fingerprints; passwords are checked with /etc/pam.d/swaylock-plugin.
+#
+# Attempts start on any key press or mouse motion, so EVERY module listed here
+# must require the user to be present. Do not include 'login' or other shared
+# files, and do not add options like pam_u2f's 'nouserok' which let users
+# without a registered fingerprint through.
+#
+# For FIDO2 security keys with a fingerprint sensor:
+auth required pam_u2f.so userverification=1 cue
+
+# For fingerprint readers supported by fprintd, use this instead:
+#auth required pam_fprintd.so

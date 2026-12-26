@@ -10,3 +10,4 @@ usr/share/bash-completion/completions/swaylock-plugin
 usr/share/fish/vendor_completions.d/swaylock-plugin.fish
 usr/share/zsh/site-functions/_swaylock-plugin
 etc/pam.d/swaylock-plugin
+etc/pam.d/swaylock-plugin-fingerprint

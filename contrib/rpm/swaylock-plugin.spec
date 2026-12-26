@@ -1,4 +1,4 @@
-%{!?pkg_version:%global pkg_version 1.8.7.3}
+%{!?pkg_version:%global pkg_version 1.8.7.4}
 
 Name:           swaylock-plugin
 Version:        %{pkg_version}
@@ -77,6 +77,7 @@ install -Dpm0755 contrib/screensaver/swaylock-screensaver-shots \
 %{_datadir}/fish/vendor_completions.d/swaylock-plugin.fish
 %{_datadir}/zsh/site-functions/_swaylock-plugin
 %config(noreplace) %{_sysconfdir}/pam.d/swaylock-plugin
+%config(noreplace) %{_sysconfdir}/pam.d/swaylock-plugin-fingerprint
 
 %files screensaver
 %license LICENSE
@@ -86,6 +87,9 @@ install -Dpm0755 contrib/screensaver/swaylock-screensaver-shots \
 %{_bindir}/swaylock-screensaver-shots
 
 %changelog
+* Fri Dec 25 2026 syndr <syndr@ultroncore.net> - 1.8.7.4-1
+- Add --fingerprint: unlock with either a fingerprint or a password
+
 * Wed Sep 02 2026 syndr <syndr@ultroncore.net> - 1.8.7.3-1
 - Add --pause-when-hidden: stop the background program while its outputs
   are not being drawn

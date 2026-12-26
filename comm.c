@@ -150,3 +150,8 @@ bool read_comm_reply(bool *auth_success) {
 int get_comm_reply_fd(void) {
 	return comm[1][0];
 }
+
+void close_comm_fds(void) {
+	close(comm[0][1]);
+	close(comm[1][0]);
+}
