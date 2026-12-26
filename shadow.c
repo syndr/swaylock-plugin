@@ -12,6 +12,7 @@
 #include <crypt.h>
 #endif
 #include "comm.h"
+#include "fingerprint.h"
 #include "log.h"
 #include "password-buffer.h"
 #include "swaylock.h"
@@ -91,4 +92,12 @@ void run_pw_backend_child(void) {
 
 	clear_buffer(encpw, strlen(encpw));
 	exit(EXIT_SUCCESS);
+}
+
+bool fingerprint_backend_available(void) {
+	return false;
+}
+
+void run_fingerprint_child(int fd) {
+	exit(EXIT_FAILURE);
 }

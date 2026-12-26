@@ -59,6 +59,26 @@ restart swaylock-plugin; or by switching to a different virtual terminal, runnin
 
 See the man page, [`swaylock-plugin(1)`](swaylock.1.scd), for instructions on using swaylock-plugin.
 
+## Fingerprint unlock
+
+With the `--fingerprint` flag, the screen can be unlocked with either a
+fingerprint or a password. Press a key or move the mouse to activate the sensor,
+then touch it when the indicator shows "Touch". There is no need to press Enter.
+
+Fingerprints are checked with their own PAM service,
+[`/etc/pam.d/swaylock-plugin-fingerprint`](pam/swaylock-plugin-fingerprint). The
+default works with FIDO2 security keys which have a fingerprint sensor and were
+registered using `pamu2fcfg`; for readers supported by `fprintd`, edit the file
+to use `pam_fprintd.so`. Every module in that file must need the user to be present.
+
+If your `login` PAM service also asks for a fingerprint, change
+`/etc/pam.d/swaylock-plugin` to only check passwords (on Debian,
+`@include common-auth`). Otherwise, each password will have to wait for the sensor.
+
+If you unlock with a password while a security key is waiting for a touch, the key
+stays busy until its own timeout (typically 30 seconds). Until then, other programs
+such as `sudo` cannot use it, and fall back to asking for a password if so configured.
+
 ## Grace period
 
 `swaylock-plugin` adds a grace period feature; unlike the original `swaylock`, it
@@ -214,6 +234,7 @@ real `/etc/pam.d` regardless of prefix, so install it separately:
     distrobox enter swaylock-build -- ninja -C build
     distrobox enter swaylock-build -- ninja -C build install
     sudo install -Dm644 pam/swaylock-plugin /etc/pam.d/swaylock-plugin
+    sudo install -Dm644 pam/swaylock-plugin-fingerprint /etc/pam.d/swaylock-plugin-fingerprint
 
 `swaylock-plugin` is built in a container matching the host's Fedora release but
 *run* on the host, so that PAM authenticates against your real login.

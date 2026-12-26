@@ -1,4 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
+#include <errno.h>
 #include <pwd.h>
 #include <security/pam_appl.h>
 #include <stdbool.h>
@@ -6,6 +7,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "comm.h"
+#include "fingerprint.h"
 #include "log.h"
 #include "password-buffer.h"
 #include "swaylock.h"
@@ -145,4 +147,99 @@ void run_pw_backend_child(void) {
 	}
 
 	exit((pam_status == PAM_SUCCESS) ? EXIT_SUCCESS : EXIT_FAILURE);
+}
+
+bool fingerprint_backend_available(void) {
+	return true;
+}
+
+static int handle_fingerprint_conversation(int num_msg,
+		const struct pam_message **msg, struct pam_response **resp, void *data) {
+	int fd = *(int *)data;
+
+	for (int i = 0; i < num_msg; ++i) {
+		switch (msg[i]->msg_style) {
+		case PAM_TEXT_INFO:
+			/* Modules use this to ask the user to touch the sensor */
+			swaylock_log(LOG_DEBUG, "Fingerprint prompt: %s", msg[i]->msg);
+			if (!fingerprint_send(fd, FINGERPRINT_MSG_PROMPT)) {
+				return PAM_CONV_ERR;
+			}
+			break;
+		case PAM_ERROR_MSG:
+			swaylock_log(LOG_DEBUG, "Fingerprint error: %s", msg[i]->msg);
+			break;
+		default:
+			/* There is no one to answer questions; passwords and PINs
+			 * must not be part of this service */
+			swaylock_log(LOG_ERROR, "The fingerprint PAM service asked for "
+				"input; check /etc/pam.d/swaylock-plugin-fingerprint");
+			return PAM_CONV_ERR;
+		}
+	}
+
+	*resp = calloc(num_msg, sizeof(struct pam_response));
+	return *resp ? PAM_SUCCESS : PAM_BUF_ERR;
+}
+
+static bool authenticate_fingerprint(const char *username, int fd) {
+	const struct pam_conv conv = {
+		.conv = handle_fingerprint_conversation,
+		.appdata_ptr = &fd,
+	};
+	pam_handle_t *handle = NULL;
+	if (pam_start("swaylock-plugin-fingerprint", username, &conv, &handle)
+			!= PAM_SUCCESS) {
+		swaylock_log(LOG_ERROR, "pam_start failed for fingerprint service");
+		return false;
+	}
+	int status = pam_authenticate(handle, PAM_DISALLOW_NULL_AUTHTOK);
+	if (status != PAM_SUCCESS) {
+		swaylock_log(LOG_DEBUG, "Fingerprint authentication failed: %s",
+			pam_strerror(handle, status));
+	}
+	pam_end(handle, status);
+	return status == PAM_SUCCESS;
+}
+
+/* If the service file is missing, PAM uses the 'other' service instead, which
+ * was not written with attempts started by mere mouse motion in mind. */
+static bool have_fingerprint_service(void) {
+	return access("/etc/pam.d/swaylock-plugin-fingerprint", R_OK) == 0 ||
+		access("/usr/lib/pam.d/swaylock-plugin-fingerprint", R_OK) == 0;
+}
+
+void run_fingerprint_child(int fd) {
+	struct passwd *passwd = getpwuid(getuid());
+	if (!passwd) {
+		swaylock_log_errno(LOG_ERROR, "getpwuid failed");
+		exit(EXIT_FAILURE);
+	}
+	char *username = strdup(passwd->pw_name);
+	if (!username) {
+		swaylock_log(LOG_ERROR, "Allocation failed");
+		exit(EXIT_FAILURE);
+	}
+	if (!have_fingerprint_service()) {
+		swaylock_log(LOG_ERROR,
+			"/etc/pam.d/swaylock-plugin-fingerprint is not installed");
+		exit(EXIT_FAILURE);
+	}
+
+	while (1) {
+		char request;
+		ssize_t n = read(fd, &request, 1);
+		if (n < 0 && errno == EINTR) {
+			continue;
+		} else if (n != 1) {
+			/* The main process has exited */
+			exit(n == 0 ? EXIT_SUCCESS : EXIT_FAILURE);
+		}
+
+		bool success = authenticate_fingerprint(username, fd);
+		if (!fingerprint_send(fd, success ? FINGERPRINT_MSG_SUCCESS :
+				FINGERPRINT_MSG_FAILURE)) {
+			exit(EXIT_FAILURE);
+		}
+	}
 }

@@ -62,6 +62,7 @@ to a writable prefix such as ~/.local and place the PAM file separately:
     distrobox enter ${CONTAINER} -- ninja -C build
     distrobox enter ${CONTAINER} -- ninja -C build install
     sudo install -Dm644 pam/swaylock-plugin /etc/pam.d/swaylock-plugin
+    sudo install -Dm644 pam/swaylock-plugin-fingerprint /etc/pam.d/swaylock-plugin-fingerprint
 
 See the README "Installation" section for the full notes (sysconfdir, PAM, and
 the /var/lib/xkb requirement for Xwayland-based plugins).

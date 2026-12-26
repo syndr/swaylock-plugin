@@ -1,7 +1,7 @@
 project(
 	'swaylock-plugin',
 	'c',
-	version: '1.8.7.3',
+	version: '1.8.7.4',
 	license: 'MIT',
 	meson_version: '>=0.59.0',
 	default_options: [
@@ -131,6 +131,7 @@ sources = [
 	'background-image.c',
 	'cairo.c',
 	'comm.c',
+	'fingerprint.c',
 	'forward-client.c',
 	'forward.c',
 	'log.c',
@@ -174,7 +175,7 @@ executable('swaylock-sleep-watcher',
 
 if libpam.found()
 	install_data(
-		'pam/swaylock-plugin',
+		['pam/swaylock-plugin', 'pam/swaylock-plugin-fingerprint'],
 		install_dir: get_option('sysconfdir') / 'pam.d'
 	)
 endif

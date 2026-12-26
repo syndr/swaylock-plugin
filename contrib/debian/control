@@ -30,6 +30,8 @@ Depends:
  ${misc:Depends},
  ${shlibs:Depends},
  python3,
+Suggests:
+ libpam-u2f | libpam-fprintd,
 Description: screen locker for Wayland compositors with animated backgrounds
  swaylock-plugin is a fork of swaylock, a screen locking utility for
  Wayland compositors. It can display the animated output of any wallpaper

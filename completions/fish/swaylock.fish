@@ -10,6 +10,7 @@ complete -c swaylock-plugin -l debug                  -s d --description "Enable
 complete -c swaylock-plugin -l disable-caps-lock-text -s L --description "Disable the Caps Lock text."
 complete -c swaylock-plugin -l font                        --description "Sets the font of the text."
 complete -c swaylock-plugin -l font-size                   --description "Sets a fixed font size for the indicator text."
+complete -c swaylock-plugin -l fingerprint                 --description "Also allow unlocking with a fingerprint."
 complete -c swaylock-plugin -l help                   -s h --description "Show help message and quit."
 complete -c swaylock-plugin -l hide-keyboard-layout   -s K --description "Hide the current xkb layout while typing."
 complete -c swaylock-plugin -l ignore-empty-password  -s e --description "When an empty password is provided, do not validate it."

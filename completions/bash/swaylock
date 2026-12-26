@@ -37,6 +37,7 @@ _swaylock-plugin()
     --disable-caps-lock-text
     --font
     --font-size
+    --fingerprint
     --help
     --hide-keyboard-layout
     --ignore-empty-password

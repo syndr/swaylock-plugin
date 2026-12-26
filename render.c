@@ -103,6 +103,7 @@ static bool render_frame(struct swaylock_surface *surface) {
 	bool draw_indicator = state->args.show_indicator &&
 		(state->auth_state != AUTH_STATE_IDLE ||
 			state->input_state != INPUT_STATE_IDLE ||
+			state->fingerprint.prompting ||
 			state->args.indicator_idle_visible);
 
 	if (draw_indicator) {
@@ -117,6 +118,8 @@ static bool render_frame(struct swaylock_surface *surface) {
 			// Caps Lock has higher priority
 			if (state->xkb.caps_lock && state->args.show_caps_lock_text) {
 				text = "Caps Lock";
+			} else if (state->fingerprint.prompting) {
+				text = "Touch";
 			} else if (state->args.show_failed_attempts &&
 					state->failed_attempts > 0) {
 				if (state->failed_attempts > 999) {

@@ -825,6 +825,7 @@ static int parse_options(int argc, char **argv, struct swaylock_state *state,
 		LO_TEXT_CAPS_LOCK_COLOR,
 		LO_TEXT_VER_COLOR,
 		LO_TEXT_WRONG_COLOR,
+		LO_PLUGIN_FINGERPRINT,
 		LO_PLUGIN_GRACE,
 		LO_PLUGIN_PAUSE_WHEN_HIDDEN,
 		LO_PLUGIN_PAUSE_DELAY,
@@ -888,6 +889,7 @@ static int parse_options(int argc, char **argv, struct swaylock_state *state,
 		{"text-caps-lock-color", required_argument, NULL, LO_TEXT_CAPS_LOCK_COLOR},
 		{"text-ver-color", required_argument, NULL, LO_TEXT_VER_COLOR},
 		{"text-wrong-color", required_argument, NULL, LO_TEXT_WRONG_COLOR},
+		{"fingerprint", no_argument, NULL, LO_PLUGIN_FINGERPRINT},
 		{"grace", required_argument, NULL, LO_PLUGIN_GRACE},
 		{"pause-when-hidden", no_argument, NULL, LO_PLUGIN_PAUSE_WHEN_HIDDEN},
 		{"pause-when-hidden-delay", required_argument, NULL, LO_PLUGIN_PAUSE_DELAY},
@@ -1016,6 +1018,8 @@ static int parse_options(int argc, char **argv, struct swaylock_state *state,
 			"Sets the color of the text when verifying.\n"
 		"  --text-wrong-color <color>       "
 			"Sets the color of the text when invalid.\n"
+		"  --fingerprint                    "
+			"Also allow unlocking with a fingerprint\n"
 		"  --grace <seconds>                "
 			"Allow unlocking without a password before <seconds> elapse\n"
 		"  --pointer-hysteresis <distance>  "
@@ -1307,6 +1311,11 @@ static int parse_options(int argc, char **argv, struct swaylock_state *state,
 		case LO_TEXT_WRONG_COLOR:
 			if (state) {
 				state->args.colors.text.wrong = parse_color(optarg);
+			}
+			break;
+		case LO_PLUGIN_FINGERPRINT:
+			if (state) {
+				state->args.fingerprint = true;
 			}
 			break;
 		case LO_PLUGIN_GRACE:
@@ -2458,6 +2467,8 @@ int main(int argc, char **argv) {
 
 	enum line_mode line_mode = LM_LINE;
 	state.failed_attempts = 0;
+	state.fingerprint.fd = -1;
+	state.fingerprint.pid = -1;
 	state.args = (struct swaylock_args){
 		.mode = BACKGROUND_MODE_FILL,
 		.font = strdup("sans-serif"),
@@ -2469,6 +2480,7 @@ int main(int argc, char **argv) {
 		.override_indicator_x_position = false,
 		.override_indicator_y_position = false,
 		.ignore_empty = false,
+		.fingerprint = false,
 		.show_indicator = true,
 		.show_caps_lock_indicator = false,
 		.show_caps_lock_text = true,
@@ -2520,6 +2532,9 @@ int main(int argc, char **argv) {
 	} else if (line_mode == LM_RING) {
 		state.args.colors.line = state.args.colors.ring;
 	}
+
+	// After reading the options, but before there is anything to inherit
+	fingerprint_init(&state);
 
 	state.password.len = 0;
 	state.password.buffer_len = 1024;
@@ -2755,6 +2770,7 @@ int main(int argc, char **argv) {
 		display_in, NULL);
 
 	loop_add_fd(state.eventloop, get_comm_reply_fd(), POLLIN, comm_in, NULL);
+	fingerprint_listen(&state);
 
 	loop_add_fd(state.eventloop, wl_event_loop_get_fd(state.server.loop),
 		POLLIN, dispatch_nested, NULL);
@@ -2848,6 +2864,8 @@ int main(int argc, char **argv) {
 
 		loop_poll(state.eventloop);
 	}
+
+	fingerprint_finish(&state);
 
 	/* Before tearing anything down: a SIGSTOPped process cannot act on the
 	 * SIGTERM that follows, so any paused client has to be woken first or
